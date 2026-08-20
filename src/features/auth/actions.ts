@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { describeAuthError, isSupabaseConfigured } from "@/lib/env";
+import { describeAuthError, getAppUrl, isSupabaseConfigured } from "@/lib/env";
 import { loginSchema, registerSchema } from "@/lib/validation/resume";
 
 export type AuthState = {
@@ -66,7 +66,7 @@ export async function signUp(
 
   try {
     const supabase = await createClient();
-    const origin = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    const origin = getAppUrl();
 
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,

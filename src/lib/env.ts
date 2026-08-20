@@ -41,7 +41,25 @@ export function isSupabaseConfigured(): boolean {
 }
 
 export function getAppUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const candidates = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_URL,
+    "http://localhost:3000",
+  ];
+
+  for (const candidate of candidates) {
+    const value = candidate?.trim();
+    if (!value) continue;
+    const href = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+    try {
+      return new URL(href).origin;
+    } catch {
+      continue;
+    }
+  }
+
+  return "http://localhost:3000";
 }
 
 export function describeAuthError(error: unknown): string {
