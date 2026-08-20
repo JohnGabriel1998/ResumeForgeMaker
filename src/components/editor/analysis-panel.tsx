@@ -6,9 +6,23 @@ import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ProgressMeter, ScoreRows, statusLabel } from "@/components/editor/score-rows";
-import { analyzeResume, reviewItems } from "@/features/analysis";
+import { analyzeResume, reviewItems, type AnalysisIssue } from "@/features/analysis";
 import { COMPANY_TYPES, TARGET_POSITIONS, type Resume, type ResumeContent, type SectionKey } from "@/types/resume";
 import type { WizardStepId } from "@/features/editor/wizard";
+
+const FIXABLE_SECTIONS: SectionKey[] = [
+  "personal",
+  "summary",
+  "experience",
+  "skills",
+  "projects",
+  "education",
+  "languages",
+];
+
+function isFixableSection(section: AnalysisIssue["section"]): section is SectionKey {
+  return FIXABLE_SECTIONS.includes(section as SectionKey);
+}
 
 export function AnalysisPanel({
   resume,
@@ -159,7 +173,9 @@ export function AnalysisPanel({
           <p className="text-lg font-medium">★ {analysis.japaneseOverall.toFixed(0)} / 100</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Target position">
-              <Select value={prefs.targetPosition} onValueChange={(value) => value && patchPrefs({ targetPosition: value })}>
+              <Select value={prefs.targetPosition} onValueChange={(value) => {
+                if (value) patchPrefs({ targetPosition: value });
+              }}>
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {TARGET_POSITIONS.map((item) => (
@@ -169,7 +185,10 @@ export function AnalysisPanel({
               </Select>
             </Field>
             <Field label="Company type">
-              <Select value={prefs.companyType || "unset"} onValueChange={(value) => patchPrefs({ companyType: value === "unset" ? "" : value })}>
+              <Select
+                value={prefs.companyType || "unset"}
+                onValueChange={(value) => patchPrefs({ companyType: !value || value === "unset" ? "" : value })}
+              >
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="unset">Not specified</SelectItem>
@@ -234,21 +253,24 @@ export function AnalysisPanel({
         <section className="grid gap-2">
           <h3 className="text-sm font-semibold">Final resume review</h3>
           <ul className="grid gap-2">
-            {reviewItems(analysis).map((item) => (
-              <li key={item.id} className="flex items-start justify-between gap-2 rounded-lg border px-3 py-2">
-                <div>
-                  <p className="text-sm font-medium">
-                    {statusLabel(item.status)} {item.title}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{item.detail}</p>
-                </div>
-                {item.status !== "pass" && (item.section === "personal" || item.section === "summary" || item.section === "experience" || item.section === "skills" || item.section === "projects" || item.section === "education" || item.section === "languages") ? (
-                  <Button type="button" size="sm" variant="outline" onClick={() => onFix(item.section)}>
-                    Fix this
-                  </Button>
-                ) : null}
-              </li>
-            ))}
+            {reviewItems(analysis).map((item) => {
+              const section = item.section;
+              return (
+                <li key={item.id} className="flex items-start justify-between gap-2 rounded-lg border px-3 py-2">
+                  <div>
+                    <p className="text-sm font-medium">
+                      {statusLabel(item.status)} {item.title}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{item.detail}</p>
+                  </div>
+                  {item.status !== "pass" && isFixableSection(section) ? (
+                    <Button type="button" size="sm" variant="outline" onClick={() => onFix(section)}>
+                      Fix this
+                    </Button>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
           <h4 className="pt-2 text-sm font-semibold">PDF preflight</h4>
           <ul className="text-sm">
